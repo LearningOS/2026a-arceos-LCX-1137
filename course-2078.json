@@ -2,8 +2,8 @@
   "schema": 1,
   "courseId": 2078,
   "repository": "LearningOS/2026a-arceos-LCX-1137",
-  "commit": "927e15cb58f9d70d1ccba0e3aae3253fb2cb950a",
-  "score": 500,
+  "commit": "182d1896dcdb2f4f9be48f309b439e764737e4c4",
+  "score": 600,
   "totalScore": 600,
   "exercises": [
     {
@@ -44,15 +44,15 @@
     {
       "name": "simple_hv",
       "max": 100,
-      "score": 0,
-      "status": "timeout",
-      "exitCode": 124
+      "score": 100,
+      "status": "pass",
+      "exitCode": 0
     }
   ],
   "student": "LCX-1137",
-  "runId": "51970283911",
+  "runId": "51971206413",
   "runAttempt": "1",
   "upload": {
-    "status": "accepted"
+    "status": "pending"
   }
 }
