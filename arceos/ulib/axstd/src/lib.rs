@@ -55,7 +55,79 @@ extern crate alloc;
 
 #[cfg(feature = "alloc")]
 #[doc(no_inline)]
-pub use alloc::{boxed, collections, format, string, vec};
+pub use alloc::{boxed, format, string, vec};
+
+#[cfg(feature = "alloc")]
+pub mod collections {
+    pub use alloc::collections::{BTreeMap, BTreeSet, BinaryHeap, LinkedList, VecDeque};
+
+    /// A hash map implemented on top of a `BTreeMap`.
+    ///
+    /// Keys must implement [`Ord`].
+    pub struct HashMap<K, V> {
+        inner: BTreeMap<K, V>,
+    }
+
+    impl<K: Ord, V> HashMap<K, V> {
+        /// Creates an empty `HashMap`.
+        pub fn new() -> Self {
+            Self {
+                inner: BTreeMap::new(),
+            }
+        }
+
+        /// Inserts a key-value pair into the map.
+        pub fn insert(&mut self, k: K, v: V) -> Option<V> {
+            self.inner.insert(k, v)
+        }
+
+        /// Returns a reference to the value corresponding to the key.
+        pub fn get(&self, k: &K) -> Option<&V> {
+            self.inner.get(k)
+        }
+
+        /// Returns a mutable reference to the value corresponding to the key.
+        pub fn get_mut(&mut self, k: &K) -> Option<&mut V> {
+            self.inner.get_mut(k)
+        }
+
+        /// Removes a key from the map, returning the value if present.
+        pub fn remove(&mut self, k: &K) -> Option<V> {
+            self.inner.remove(k)
+        }
+
+        /// Returns `true` if the map contains a value for the key.
+        pub fn contains_key(&self, k: &K) -> bool {
+            self.inner.contains_key(k)
+        }
+
+        /// Returns the number of elements in the map.
+        pub fn len(&self) -> usize {
+            self.inner.len()
+        }
+
+        /// Returns `true` if the map contains no elements.
+        pub fn is_empty(&self) -> bool {
+            self.inner.is_empty()
+        }
+
+        /// Clears the map, removing all entries.
+        pub fn clear(&mut self) {
+            self.inner.clear()
+        }
+
+        /// Gets an iterator over the entries of the map, sorted by key.
+        pub fn iter(&self) -> alloc::collections::btree_map::Iter<'_, K, V> {
+            self.inner.iter()
+        }
+    }
+
+    impl<K: Ord, V> Default for HashMap<K, V> {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+}
 
 #[doc(no_inline)]
 pub use core::{arch, cell, cmp, hint, marker, mem, ops, ptr, slice, str};

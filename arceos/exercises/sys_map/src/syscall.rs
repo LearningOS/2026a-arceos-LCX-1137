@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+use alloc::vec;
 use core::ffi::{c_void, c_char, c_int};
 use axhal::arch::TrapFrame;
 use axhal::trap::{register_trap_handler, SYSCALL};
@@ -8,6 +9,7 @@ use axtask::current;
 use axtask::TaskExtRef;
 use axhal::paging::MappingFlags;
 use arceos_posix_api as api;
+use memory_addr::{MemoryAddr, VirtAddr, VirtAddrRange};
 
 const SYS_IOCTL: usize = 29;
 const SYS_OPENAT: usize = 56;
@@ -140,7 +142,43 @@ fn sys_mmap(
     fd: i32,
     _offset: isize,
 ) -> isize {
-    unimplemented!("no sys_mmap!");
+    syscall_body!(sys_mmap, {
+        let prot = MmapProt::from_bits_truncate(prot);
+        let flags = MmapFlags::from_bits_truncate(flags);
+        if length == 0 {
+            return Err(LinuxError::EINVAL);
+        }
+        let size = (length + 0x1000 - 1) & !(0x1000 - 1);
+        let curr = current();
+        let aspace = curr.task_ext().aspace.clone();
+        let mut aspace = aspace.lock();
+        let limit = VirtAddrRange::from_start_size(aspace.base(), aspace.size());
+        let hint = if addr.is_null() {
+            VirtAddr::from(0x1000_0000usize)
+        } else {
+            VirtAddr::from(addr as usize)
+        };
+        let start = if flags.contains(MmapFlags::MAP_FIXED) {
+            if !hint.is_aligned_4k() {
+                return Err(LinuxError::EINVAL);
+            }
+            hint
+        } else {
+            aspace
+                .find_free_area(hint, size, limit)
+                .ok_or(LinuxError::ENOMEM)?
+        };
+        aspace.map_alloc(start, size, MappingFlags::from(prot), true)?;
+        let mut data = vec![0u8; size];
+        if !flags.contains(MmapFlags::MAP_ANONYMOUS) && fd >= 0 {
+            let n = api::sys_read(fd, data.as_mut_ptr() as *mut c_void, length);
+            if n < 0 {
+                return Err(LinuxError::EIO);
+            }
+        }
+        aspace.write(start, &data)?;
+        Ok(start.as_usize())
+    })
 }
 
 fn sys_openat(dfd: c_int, fname: *const c_char, flags: c_int, mode: api::ctypes::mode_t) -> isize {
